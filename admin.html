@@ -1,0 +1,1217 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>لوحة الإدارة — كلية التكنولوجيا والتنمية</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="fileProtocolWarn" class="container hidden">
+    <div class="notice-banner notice-banner--error">
+      <span>⚠️ لوحة الإدارة تحتاج الفتح عبر رابط <strong>https://</strong> على <strong>GitHub Pages</strong> حتى تعمل Firebase ووحدات JavaScript.</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a href="./index.html" class="brand">
+        <span class="brand__logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3L2 8l10 5 10-5-10-5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M6 10.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand__text">
+          <div class="brand__title">لوحة الإدارة</div>
+          <div id="adminSubtitle" class="brand__sub">كلية التكنولوجيا والتنمية</div>
+        </span>
+      </a>
+
+      <div class="header-actions">
+        <a href="./index.html" class="btn btn--sm">🏠 <span class="header-hide-sm">عرض الموقع</span></a>
+        <button id="themeToggle" class="btn btn--icon" type="button" aria-label="تبديل المظهر">🌙</button>
+        <button id="logoutBtn" type="button" class="btn btn--danger btn--sm hidden">تسجيل خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <!-- شاشة تسجيل الدخول -->
+      <section id="loginView" class="login-card hidden">
+        <div style="text-align:center">
+          <div style="font-size:2rem;margin-bottom:6px">🔐</div>
+          <h1 style="font-size:1.25rem;font-weight:800">تسجيل دخول الإدارة</h1>
+          <p class="hint-text">أدخل حساب المشرف المُسجّل في Firebase Authentication</p>
+        </div>
+
+        <form id="loginForm" style="display:flex;flex-direction:column;gap:12px">
+          <div class="field">
+            <label for="loginEmail">البريد الإلكتروني</label>
+            <input id="loginEmail" class="input" type="email" required autocomplete="username" placeholder="admin@example.com" />
+          </div>
+          <div class="field">
+            <label for="loginPassword">كلمة المرور</label>
+            <input id="loginPassword" class="input" type="password" required autocomplete="current-password" placeholder="••••••••" />
+          </div>
+          <p id="loginError" class="hint-text hidden" style="color:var(--danger)"></p>
+          <button type="submit" class="btn btn--primary" id="loginSubmitBtn">دخول للوحة الإدارة</button>
+        </form>
+      </section>
+
+      <!-- جاري التحقق -->
+      <div id="authLoading" class="empty-state">
+        <div class="spinner"></div>
+        <p>جاري تجهيز لوحة الإدارة...</p>
+      </div>
+
+      <!-- محتوى لوحة الإدارة -->
+      <section id="adminApp" class="hidden">
+        <div id="demoBanner" class="notice-banner hidden">
+          <span>ℹ️ <strong>وضع المعاينة المحلية (Demo):</strong> أي بيانات تضيفها الآن تُحفظ في متصفحك فقط حتى تضع بيانات مشروع <strong>Firebase</strong> داخل ملف <code>config.js</code>. ويمكنك أيضاً استخدام تبويب <strong>مولّد الروابط الفوري</strong> مباشرة!</span>
+        </div>
+
+        <div class="admin-tabs" role="tablist">
+          <button type="button" class="admin-tab is-active" data-tab="add">➕ إضافة / تعديل فيديو</button>
+          <button type="button" class="admin-tab" data-tab="videos">📋 إدارة الفيديوهات</button>
+          <button type="button" class="admin-tab" data-tab="structure">📚 الشُعَب والمواد</button>
+          <button type="button" class="admin-tab" data-tab="settings">📢 التنويهات والإعدادات</button>
+          <button type="button" class="admin-tab" data-tab="instant">⚡ مولّد روابط فوري ونسخ احتياطي</button>
+        </div>
+
+        <!-- Tab 1: إضافة / تعديل فيديو -->
+        <section id="tab-add" class="tab-panel">
+          <div class="panel-card">
+            <div class="panel-card__title">
+              <span id="videoFormHeading">إضافة فيديو جديد</span>
+              <button id="cancelEditBtn" type="button" class="btn btn--sm hidden">إلغاء التعديل</button>
+            </div>
+
+            <form id="videoForm" class="form-grid">
+              <div class="field field--full">
+                <label for="vUrl">رابط الفيديو (Google Drive، Vimeo، YouTube، Dailymotion، MP4/M3U8، أو أي رابط تضمين)</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <input id="vUrl" class="input" type="url" dir="ltr" required placeholder="https://drive.google.com/file/d/.../view?usp=sharing" style="flex:1 1 260px" />
+                  <button id="previewBtn" type="button" class="btn btn--soft">👁️ معاينة قبل النشر</button>
+                </div>
+                <div id="detectInfo" class="hint-text" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"></div>
+              </div>
+
+              <!-- صندوق المعاينة الحية -->
+              <div id="previewBox" class="field field--full hidden">
+                <div class="player-shell" style="max-width:720px;margin:0 auto">
+                  <div id="previewFrame" class="player-frame"></div>
+                </div>
+                <p id="previewWarning" class="hint-text" style="text-align:center"></p>
+              </div>
+
+              <div class="field field--full">
+                <label for="vTitle">عنوان المحاضرة / الفيديو</label>
+                <input id="vTitle" class="input" type="text" required placeholder="مثال: المحاضرة الأولى — الدخل القومي" />
+              </div>
+
+              <div class="field">
+                <label for="vYear">الفرقة الدراسية</label>
+                <select id="vYear" class="select"></select>
+              </div>
+
+              <div class="field">
+                <label for="vTrack">الشُعبة</label>
+                <select id="vTrack" class="select"></select>
+              </div>
+
+              <div class="field">
+                <label for="vTerm">الترم</label>
+                <select id="vTerm" class="select">
+                  <option value="1">الترم الأول</option>
+                  <option value="2">الترم الثاني</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="vSubject">المادة</label>
+                <div style="display:flex;gap:6px">
+                  <select id="vSubject" class="select" style="flex:1"></select>
+                  <button id="quickAddSubjectBtn" type="button" class="btn btn--sm" title="إضافة مادة جديدة سريعاً">+ مادة</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="vType">نوع الفيديو</label>
+                <select id="vType" class="select"></select>
+              </div>
+
+              <div class="field">
+                <label for="vOrder">ترتيب الدرس في المادة (1، 2، 3...)</label>
+                <input id="vOrder" class="input" type="number" min="1" value="1" />
+              </div>
+
+              <div class="field field--full">
+                <label for="vDesc">وصف أو ملاحظات للطلاب (اختياري)</label>
+                <textarea id="vDesc" class="textarea" rows="3" placeholder="مثال: أهم النقاط المطلوبة للامتحان، أو توقيت بداية الجزء العملي..."></textarea>
+              </div>
+
+              <div class="field field--full">
+                <label>مرفقات إضافية (PDF / ملخصات / شيتات من Google Drive أو غيره — اختياري)</label>
+                <div id="attachmentsContainer"></div>
+                <button id="addAttachmentRowBtn" type="button" class="btn btn--sm" style="align-self:flex-start">+ إضافة مرفق آخر</button>
+              </div>
+
+              <div class="field field--full" style="flex-direction:row;flex-wrap:wrap;gap:18px;align-items:center">
+                <label class="checkbox-row">
+                  <input id="vPublished" type="checkbox" checked />
+                  منشور للطلاب الآن
+                </label>
+                <label class="checkbox-row">
+                  <input id="vWatermark" type="checkbox" checked />
+                  إظهار العلامة المائية باسم الكلية
+                </label>
+              </div>
+
+              <div class="field field--full" style="flex-direction:row;flex-wrap:wrap;gap:10px">
+                <button id="saveVideoBtn" type="submit" class="btn btn--primary">💾 حفظ وتوليد رابط المشاهدة</button>
+                <button id="resetVideoFormBtn" type="button" class="btn">تفريغ الحقول</button>
+              </div>
+            </form>
+
+            <!-- نتيجة الحفظ والرابط الجاهز -->
+            <div id="savedResultBox" class="result-box hidden">
+              <div style="font-weight:800;font-size:1rem">✅ تم حفظ الفيديو بنجاح! هذا رابط المشاهدة الجاهز للطلاب:</div>
+              <div id="savedWatchUrl" class="code-line"></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <button id="copySavedUrlBtn" type="button" class="btn btn--primary btn--sm">🔗 نسخ رابط المشاهدة</button>
+                <button id="copySavedWaMsgBtn" type="button" class="btn btn--wa btn--sm">📋 نسخ رسالة واتساب مرتّبة</button>
+                <button id="sendSavedWaBtn" type="button" class="btn btn--wa btn--sm">فتح في واتساب</button>
+                <a id="openSavedWatchBtn" href="#" target="_blank" class="btn btn--sm">👁️ فتح الصفحة</a>
+                <button id="addAnotherSameCourseBtn" type="button" class="btn btn--soft btn--sm">+ فيديو آخر في نفس المادة</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab 2: إدارة الفيديوهات -->
+        <section id="tab-videos" class="tab-panel hidden">
+          <div class="panel-card">
+            <div class="panel-card__title">
+              <span id="adminVideosCount">كل الفيديوهات</span>
+              <button id="refreshVideosBtn" type="button" class="btn btn--sm">🔄 تحديث</button>
+            </div>
+
+            <div class="filter-row" style="margin-bottom:14px">
+              <input id="adminVideoSearch" class="input" type="search" placeholder="ابحث بعنوان الفيديو أو المادة..." style="flex:2 1 220px" />
+              <select id="adminVideoYearFilter" class="select filter-select" style="flex:1 1 140px">
+                <option value="">كل الفرق</option>
+              </select>
+              <select id="adminVideoPubFilter" class="select filter-select" style="flex:1 1 140px">
+                <option value="">المنشور والمسودات</option>
+                <option value="pub">منشور فقط</option>
+                <option value="draft">مخفي / مسودة</option>
+              </select>
+            </div>
+
+            <div id="adminVideosList" class="admin-list"></div>
+          </div>
+        </section>
+
+        <!-- Tab 3: الشُعَب والمواد -->
+        <section id="tab-structure" class="tab-panel hidden">
+          <div class="panel-card">
+            <div class="panel-card__title">
+              <span>الشُعَب الدراسية</span>
+              <button id="seedTracksBtn" type="button" class="btn btn--soft btn--sm hidden">إضافة الشُعب الافتراضية</button>
+            </div>
+            <form id="trackForm" class="filter-row" style="margin-bottom:14px">
+              <input id="trackNameInput" class="input" type="text" required placeholder="اسم الشُعبة (مثال: الإدارة والمالية)" style="flex:2 1 220px" />
+              <input id="trackOrderInput" class="input" type="number" min="1" value="1" style="flex:0 0 90px" title="الترتيب" />
+              <button type="submit" class="btn btn--primary btn--sm">+ إضافة شُعبة</button>
+            </form>
+            <div id="tracksList" class="admin-list"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-card__title">المواد الدراسية</div>
+            <form id="subjectForm" class="form-grid" style="margin-bottom:16px">
+              <div class="field">
+                <label for="subNameInput">اسم المادة</label>
+                <input id="subNameInput" class="input" type="text" required placeholder="مثال: مبادئ الاقتصاد" />
+              </div>
+              <div class="field">
+                <label for="subYearInput">الفرقة</label>
+                <select id="subYearInput" class="select"></select>
+              </div>
+              <div class="field">
+                <label for="subTrackInput">الشُعبة</label>
+                <select id="subTrackInput" class="select"></select>
+              </div>
+              <div class="field">
+                <label for="subTermInput">الترم</label>
+                <select id="subTermInput" class="select">
+                  <option value="1">الترم الأول</option>
+                  <option value="2">الترم الثاني</option>
+                </select>
+              </div>
+              <div class="field field--full">
+                <button type="submit" class="btn btn--primary btn--sm" style="align-self:flex-start">+ إضافة مادة</button>
+              </div>
+            </form>
+            <div id="subjectsList" class="admin-list"></div>
+          </div>
+        </section>
+
+        <!-- Tab 4: التنويهات والإعدادات -->
+        <section id="tab-settings" class="tab-panel hidden">
+          <div class="panel-card">
+            <div class="panel-card__title">التنويه العلوي وإعدادات المنصة</div>
+            <form id="settingsForm" class="form-grid">
+              <div class="field">
+                <label for="setSiteTitle">اسم الكلية / الموقع</label>
+                <input id="setSiteTitle" class="input" type="text" />
+              </div>
+              <div class="field">
+                <label for="setSiteSubtitle">الوصف القصير تحت الاسم</label>
+                <input id="setSiteSubtitle" class="input" type="text" />
+              </div>
+              <div class="field field--full">
+                <label for="setAppUrl">رابط تحميل تطبيق الكلية (اتركه فارغاً لإخفاء الزر)</label>
+                <input id="setAppUrl" class="input" type="url" dir="ltr" placeholder="https://github.com/..." />
+              </div>
+              <div class="field field--full">
+                <label class="checkbox-row">
+                  <input id="setAnnEnabled" type="checkbox" />
+                  تفعيل شريط التنويهات أعلى الموقع
+                </label>
+              </div>
+              <div class="field">
+                <label for="setAnnText">نص التنويه</label>
+                <input id="setAnnText" class="input" type="text" placeholder="مثال: تم رفع مراجعة ليلة الامتحان للفرقة الأولى" />
+              </div>
+              <div class="field">
+                <label for="setAnnUrl">رابط مرفق بالتنويه (اختياري)</label>
+                <input id="setAnnUrl" class="input" type="url" dir="ltr" placeholder="https://..." />
+              </div>
+              <div class="field field--full" style="flex-direction:row;flex-wrap:wrap;gap:18px">
+                <label class="checkbox-row">
+                  <input id="setAllowYt" type="checkbox" />
+                  السماح بتشغيل روابط YouTube
+                </label>
+                <label class="checkbox-row">
+                  <input id="setShowWm" type="checkbox" />
+                  إظهار العلامة المائية فوق المشغل
+                </label>
+              </div>
+              <div class="field">
+                <label for="setWmText">نص العلامة المائية</label>
+                <input id="setWmText" class="input" type="text" />
+              </div>
+              <div class="field field--full">
+                <button type="submit" class="btn btn--primary" style="align-self:flex-start">💾 حفظ الإعدادات</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Tab 5: مولّد الروابط الفوري + النسخ الاحتياطي -->
+        <section id="tab-instant" class="tab-panel hidden">
+          <div class="panel-card">
+            <div class="panel-card__title">⚡ مولّد روابط فوري (بدون قاعدة بيانات)</div>
+            <p class="hint-text" style="margin-bottom:12px">يحوّل أي رابط فيديو إلى رابط مشاهدة داخل موقعك باسم الكلية فوراً، ويحمل العنوان والوصف داخل الرابط نفسه بدون حفظه على السيرفر.</p>
+            <form id="instantForm" class="form-grid">
+              <div class="field field--full">
+                <label for="instUrl">رابط الفيديو</label>
+                <input id="instUrl" class="input" type="url" dir="ltr" required placeholder="https://..." />
+              </div>
+              <div class="field">
+                <label for="instTitle">عنوان الفيديو</label>
+                <input id="instTitle" class="input" type="text" placeholder="مثال: مراجعة الفصل الأول" />
+              </div>
+              <div class="field">
+                <label for="instSubject">اسم المادة (اختياري)</label>
+                <input id="instSubject" class="input" type="text" placeholder="مثال: مبادئ الإدارة" />
+              </div>
+              <div class="field">
+                <label for="instYear">الفرقة</label>
+                <select id="instYear" class="select"></select>
+              </div>
+              <div class="field field--full">
+                <label for="instDesc">ملاحظة قصيرة (اختياري)</label>
+                <input id="instDesc" class="input" type="text" placeholder="تظهر أسفل الفيديو" />
+              </div>
+              <div class="field field--full">
+                <button type="submit" class="btn btn--primary" style="align-self:flex-start">توليد الرابط الفوري</button>
+              </div>
+            </form>
+
+            <div id="instResultBox" class="result-box hidden">
+              <div style="font-weight:800">رابط المشاهدة الفوري جاهز:</div>
+              <div id="instWatchUrl" class="code-line"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button id="copyInstUrlBtn" type="button" class="btn btn--primary btn--sm">نسخ الرابط</button>
+                <button id="waInstBtn" type="button" class="btn btn--wa btn--sm">مشاركة واتساب</button>
+                <a id="openInstBtn" href="#" target="_blank" class="btn btn--sm">فتح للمعاينة</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-card__title">💾 النسخ الاحتياطي واستيراد البيانات</div>
+            <p class="hint-text" style="margin-bottom:12px">احتفظ بنسخة JSON من كل الفيديوهات والشُعَب والمواد في جهازك أو انقلها لموقع سنة جديدة بسهولة.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+              <button id="exportJsonBtn" type="button" class="btn btn--soft">⬇️ تحميل نسخة احتياطية (JSON)</button>
+              <label class="btn" style="cursor:pointer">
+                ⬆️ استيراد نسخة (JSON)
+                <input id="importJsonInput" type="file" accept="application/json,.json" hidden />
+              </label>
+            </div>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    if (location.protocol === "file:") {
+      document.getElementById("fileProtocolWarn").classList.remove("hidden");
+    }
+  </script>
+
+  <script type="module">
+    import { SITE_CONFIG } from "./config.js";
+    import {
+      VIDEO_TYPES, TERMS, getTypeInfo, getTermLabel, getYearInfo,
+      resolveVideoSource, buildWatchUrl, buildInstantWatchUrl, buildShareMessage,
+      copyText, openWhatsAppShare, applySavedTheme, toggleTheme,
+      showToast, formatDateAr
+    } from "./player-utils.js";
+    import {
+      isDemoMode, STARTER_TRACKS,
+      getSettings, saveSettings,
+      getTracks, saveTrack, deleteTrack,
+      getSubjects, saveSubject, deleteSubject,
+      getVideos, saveVideo, deleteVideo,
+      loginAdmin, logoutAdmin, onAdminAuthChange,
+      exportAllData, importAllData
+    } from "./db.js";
+
+    const currentTheme = applySavedTheme();
+    const themeBtn = document.getElementById("themeToggle");
+    themeBtn.textContent = currentTheme === "dark" ? "☀️" : "🌙";
+    themeBtn.addEventListener("click", () => {
+      const next = toggleTheme();
+      themeBtn.textContent = next === "dark" ? "☀️" : "🌙";
+    });
+
+    const $ = (id) => document.getElementById(id);
+
+    let data = {
+      settings: {},
+      tracks: [],
+      subjects: [],
+      videos: [],
+      editingId: null,
+      editingCreatedAt: null,
+      lastSavedShareMsg: "",
+      lastSavedUrl: ""
+    };
+
+    // ======================== التبويبات ========================
+    document.querySelectorAll(".admin-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".admin-tab").forEach((t) => t.classList.remove("is-active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+        tab.classList.add("is-active");
+        $(`tab-${tab.dataset.tab}`).classList.remove("hidden");
+      });
+    });
+
+    function switchToTab(name) {
+      const btn = document.querySelector(`.admin-tab[data-tab="${name}"]`);
+      if (btn) btn.click();
+    }
+
+    // ======================== تعبئة القوائم الثابتة ========================
+    function fillYearSelect(sel, includeEmpty = false) {
+      sel.textContent = "";
+      if (includeEmpty) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "كل الفرق";
+        sel.appendChild(opt);
+      }
+      SITE_CONFIG.YEARS.forEach((y) => {
+        const opt = document.createElement("option");
+        opt.value = String(y.id);
+        opt.textContent = y.name;
+        sel.appendChild(opt);
+      });
+    }
+
+    fillYearSelect($("vYear"));
+    fillYearSelect($("subYearInput"));
+    fillYearSelect($("instYear"));
+    fillYearSelect($("adminVideoYearFilter"), true);
+
+    VIDEO_TYPES.forEach((t) => {
+      const opt = document.createElement("option");
+      opt.value = t.id;
+      opt.textContent = `${t.icon} ${t.label}`;
+      $("vType").appendChild(opt);
+    });
+
+    function trackName(id) {
+      return (data.tracks.find((t) => t.id === id) || {}).name || "عام";
+    }
+    function subjectName(id) {
+      return (data.subjects.find((s) => s.id === id) || {}).name || "بدون مادة";
+    }
+
+    function fillTrackSelects() {
+      const tracks = data.tracks.length ? data.tracks : [{ id: "general", name: "عام (مشترك)" }];
+      [$("vTrack"), $("subTrackInput")].forEach((sel) => {
+        const prev = sel.value;
+        sel.textContent = "";
+        tracks.forEach((t) => {
+          const opt = document.createElement("option");
+          opt.value = t.id;
+          opt.textContent = t.name;
+          sel.appendChild(opt);
+        });
+        if (tracks.some((t) => t.id === prev)) sel.value = prev;
+      });
+    }
+
+    function fillVideoSubjectSelect(preferredId = "") {
+      const year = Number($("vYear").value);
+      const trackId = $("vTrack").value;
+      const term = Number($("vTerm").value);
+      const sel = $("vSubject");
+      const prev = preferredId || sel.value;
+      sel.textContent = "";
+
+      const noneOpt = document.createElement("option");
+      noneOpt.value = "";
+      noneOpt.textContent = "— بدون تحديد مادة —";
+      sel.appendChild(noneOpt);
+
+      const matched = data.subjects.filter((s) =>
+        Number(s.year) === year &&
+        Number(s.term) === term &&
+        (!trackId || s.trackId === trackId || s.trackId === "general")
+      );
+      matched.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = s.name;
+        sel.appendChild(opt);
+      });
+      if (matched.some((s) => s.id === prev)) sel.value = prev;
+    }
+
+    ["vYear", "vTrack", "vTerm"].forEach((id) => {
+      $(id).addEventListener("change", () => fillVideoSubjectSelect());
+    });
+
+    // إضافة مادة سريعة من داخل نموذج الفيديو
+    $("quickAddSubjectBtn").addEventListener("click", async () => {
+      const name = window.prompt("اكتب اسم المادة الجديدة:");
+      if (!name || !name.trim()) return;
+      try {
+        const created = await saveSubject({
+          name: name.trim(),
+          year: Number($("vYear").value),
+          trackId: $("vTrack").value || "general",
+          term: Number($("vTerm").value),
+          order: data.subjects.length + 1
+        });
+        await loadAllData();
+        fillVideoSubjectSelect(created.id);
+        showToast(`تمت إضافة مادة «${created.name}»`, "success");
+      } catch (err) {
+        showToast("فشل إضافة المادة: " + (err.message || ""), "error");
+      }
+    });
+
+    // ======================== المرفقات الديناميكية ========================
+    function addAttachmentRow(label = "", url = "") {
+      const row = document.createElement("div");
+      row.className = "attachment-row";
+      const lblIn = document.createElement("input");
+      lblIn.type = "text";
+      lblIn.className = "input att-label";
+      lblIn.placeholder = "اسم المرفق (مثال: ملخص PDF)";
+      lblIn.value = label;
+
+      const urlIn = document.createElement("input");
+      urlIn.type = "url";
+      urlIn.dir = "ltr";
+      urlIn.className = "input att-url";
+      urlIn.placeholder = "https://drive.google.com/...";
+      urlIn.value = url;
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn btn--danger btn--sm";
+      delBtn.textContent = "حذف";
+      delBtn.addEventListener("click", () => row.remove());
+
+      row.appendChild(lblIn);
+      row.appendChild(urlIn);
+      row.appendChild(delBtn);
+      $("attachmentsContainer").appendChild(row);
+    }
+
+    $("addAttachmentRowBtn").addEventListener("click", () => addAttachmentRow());
+
+    function collectAttachments() {
+      const out = [];
+      document.querySelectorAll("#attachmentsContainer .attachment-row").forEach((row) => {
+        const label = row.querySelector(".att-label").value.trim();
+        const url = row.querySelector(".att-url").value.trim();
+        if (label && url) out.push({ label, url });
+      });
+      return out;
+    }
+
+    // ======================== التعرف على الرابط + المعاينة الحية ========================
+    function updateDetectInfo() {
+      const raw = $("vUrl").value.trim();
+      const box = $("detectInfo");
+      box.textContent = "";
+      if (!raw) return null;
+      const res = resolveVideoSource(raw, { allowYouTube: data.settings.allowYouTube !== false });
+      if (!res.ok) {
+        const sp = document.createElement("span");
+        sp.className = "badge badge--warning";
+        sp.textContent = `⚠️ ${res.error}`;
+        box.appendChild(sp);
+        return res;
+      }
+      const b = document.createElement("span");
+      b.className = "badge badge--success";
+      b.textContent = `✓ تم التعرف: ${res.providerLabel}`;
+      box.appendChild(b);
+      if (res.warning) {
+        const w = document.createElement("span");
+        w.textContent = res.warning;
+        box.appendChild(w);
+      }
+      return res;
+    }
+
+    $("vUrl").addEventListener("input", updateDetectInfo);
+
+    $("previewBtn").addEventListener("click", () => {
+      const res = updateDetectInfo();
+      if (!res || !res.ok) {
+        showToast("أدخل رابط فيديو صالح أولاً للمعاينة", "error");
+        return;
+      }
+      const frame = $("previewFrame");
+      frame.textContent = "";
+      if (res.mode === "video") {
+        const v = document.createElement("video");
+        v.src = res.src;
+        v.controls = true;
+        v.playsInline = true;
+        frame.appendChild(v);
+      } else {
+        const ifr = document.createElement("iframe");
+        ifr.src = res.src;
+        ifr.setAttribute("dir", "ltr");
+        ifr.setAttribute("allowfullscreen", "true");
+        ifr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+        ifr.allow = "autoplay; fullscreen; picture-in-picture";
+        frame.appendChild(ifr);
+      }
+      $("previewWarning").textContent = res.warning || "";
+      $("previewBox").classList.remove("hidden");
+    });
+
+    // ======================== حفظ / تعديل فيديو ========================
+    function resetVideoForm(keepCourse = false) {
+      data.editingId = null;
+      data.editingCreatedAt = null;
+      $("videoFormHeading").textContent = "إضافة فيديو جديد";
+      $("saveVideoBtn").textContent = "💾 حفظ وتوليد رابط المشاهدة";
+      $("cancelEditBtn").classList.add("hidden");
+      $("vUrl").value = "";
+      $("vTitle").value = "";
+      $("vDesc").value = "";
+      $("vPublished").checked = true;
+      $("vWatermark").checked = data.settings.showWatermark !== false;
+      $("attachmentsContainer").textContent = "";
+      $("detectInfo").textContent = "";
+      $("previewBox").classList.add("hidden");
+      $("previewFrame").textContent = "";
+
+      if (keepCourse) {
+        $("vOrder").value = String((Number($("vOrder").value) || 0) + 1);
+      } else {
+        $("vOrder").value = "1";
+      }
+    }
+
+    $("resetVideoFormBtn").addEventListener("click", () => {
+      resetVideoForm(false);
+      $("savedResultBox").classList.add("hidden");
+    });
+    $("cancelEditBtn").addEventListener("click", () => resetVideoForm(false));
+
+    $("addAnotherSameCourseBtn").addEventListener("click", () => {
+      resetVideoForm(true);
+      $("savedResultBox").classList.add("hidden");
+      $("vUrl").focus();
+    });
+
+    $("videoForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = updateDetectInfo();
+      if (!res || !res.ok) {
+        showToast(res && res.error ? res.error : "الرابط غير صالح", "error");
+        return;
+      }
+
+      const btn = $("saveVideoBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري الحفظ...";
+
+      try {
+        const saved = await saveVideo({
+          title: $("vTitle").value,
+          url: $("vUrl").value,
+          year: Number($("vYear").value),
+          trackId: $("vTrack").value || "general",
+          term: Number($("vTerm").value),
+          subjectId: $("vSubject").value,
+          type: $("vType").value,
+          order: Number($("vOrder").value) || 1,
+          description: $("vDesc").value,
+          attachments: collectAttachments(),
+          published: $("vPublished").checked,
+          showWatermark: $("vWatermark").checked,
+          createdAt: data.editingCreatedAt || Date.now()
+        }, data.editingId);
+
+        const watchUrl = buildWatchUrl(saved.id);
+        const shareMsg = buildShareMessage({
+          collegeTitle: data.settings.siteTitle || SITE_CONFIG.SITE_TITLE,
+          title: saved.title,
+          subjectName: saved.subjectId ? subjectName(saved.subjectId) : "",
+          yearName: getYearInfo(SITE_CONFIG.YEARS, saved.year).name,
+          termLabel: getTermLabel(saved.term),
+          typeLabel: getTypeInfo(saved.type).label,
+          url: watchUrl
+        });
+
+        data.lastSavedUrl = watchUrl;
+        data.lastSavedShareMsg = shareMsg;
+        $("savedWatchUrl").textContent = watchUrl;
+        $("openSavedWatchBtn").href = `./watch.html?id=${encodeURIComponent(saved.id)}`;
+        $("savedResultBox").classList.remove("hidden");
+
+        await loadAllData();
+        resetVideoForm(false);
+        showToast("تم حفظ الفيديو وتوليد الرابط ✓", "success");
+        $("savedResultBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } catch (err) {
+        console.error(err);
+        showToast("تعذر الحفظ: " + (err.message || "تأكد من صلاحيات الأدمن في Realtime Database Rules"), "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "💾 حفظ وتوليد رابط المشاهدة";
+      }
+    });
+
+    $("copySavedUrlBtn").addEventListener("click", async () => {
+      const ok = await copyText(data.lastSavedUrl);
+      showToast(ok ? "تم نسخ رابط المشاهدة" : "تعذر النسخ", ok ? "success" : "error");
+    });
+    $("copySavedWaMsgBtn").addEventListener("click", async () => {
+      const ok = await copyText(data.lastSavedShareMsg);
+      showToast(ok ? "تم نسخ رسالة الواتساب المرتّبة" : "تعذر النسخ", ok ? "success" : "error");
+    });
+    $("sendSavedWaBtn").addEventListener("click", () => openWhatsAppShare(data.lastSavedShareMsg));
+
+    function startEditVideo(v) {
+      data.editingId = v.id;
+      data.editingCreatedAt = v.createdAt || Date.now();
+      $("videoFormHeading").textContent = `تعديل فيديو: ${v.title}`;
+      $("saveVideoBtn").textContent = "💾 حفظ التعديلات (نفس الرابط)";
+      $("cancelEditBtn").classList.remove("hidden");
+      $("savedResultBox").classList.add("hidden");
+
+      $("vUrl").value = v.url || "";
+      $("vTitle").value = v.title || "";
+      $("vYear").value = String(v.year || 1);
+      $("vTrack").value = v.trackId || "general";
+      $("vTerm").value = String(v.term || 1);
+      fillVideoSubjectSelect(v.subjectId || "");
+      $("vType").value = v.type || "lecture";
+      $("vOrder").value = String(v.order || 1);
+      $("vDesc").value = v.description || "";
+      $("vPublished").checked = v.published !== false;
+      $("vWatermark").checked = v.showWatermark !== false;
+
+      $("attachmentsContainer").textContent = "";
+      if (Array.isArray(v.attachments)) {
+        v.attachments.forEach((a) => addAttachmentRow(a.label, a.url));
+      }
+      updateDetectInfo();
+      switchToTab("add");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // ======================== قائمة إدارة الفيديوهات ========================
+    function renderAdminVideos() {
+      const q = $("adminVideoSearch").value.trim().toLowerCase();
+      const yr = $("adminVideoYearFilter").value;
+      const pub = $("adminVideoPubFilter").value;
+
+      const list = data.videos.filter((v) => {
+        if (yr && String(v.year) !== yr) return false;
+        if (pub === "pub" && v.published === false) return false;
+        if (pub === "draft" && v.published !== false) return false;
+        if (q) {
+          const hay = `${v.title} ${subjectName(v.subjectId)} ${trackName(v.trackId)}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      $("adminVideosCount").textContent = `كل الفيديوهات (${list.length})`;
+      const container = $("adminVideosList");
+      container.textContent = "";
+
+      if (!list.length) {
+        container.innerHTML = `<div class="empty-state"><p>لا توجد فيديوهات مطابقة.</p></div>`;
+        return;
+      }
+
+      list.forEach((v) => {
+        const row = document.createElement("div");
+        row.className = "admin-row";
+        const watchUrl = buildWatchUrl(v.id);
+        const subj = v.subjectId ? subjectName(v.subjectId) : "";
+        const yInfo = getYearInfo(SITE_CONFIG.YEARS, v.year);
+        const tInfo = getTypeInfo(v.type);
+        const res = resolveVideoSource(v.url, { allowYouTube: true });
+
+        const info = document.createElement("div");
+        info.className = "admin-row__info";
+        const title = document.createElement("div");
+        title.className = "admin-row__title";
+        title.textContent = v.title;
+
+        const meta = document.createElement("div");
+        meta.className = "admin-row__meta";
+        [
+          { text: v.published === false ? "مسودة مخفية" : "منشور", cls: v.published === false ? "badge badge--warning" : "badge badge--success" },
+          { text: yInfo.name, cls: "badge badge--accent" },
+          { text: getTermLabel(v.term), cls: "badge" },
+          { text: subj, cls: "badge" },
+          { text: `${tInfo.icon} ${tInfo.label}`, cls: "badge" },
+          { text: res.ok ? res.providerLabel : "", cls: "badge" },
+          { text: formatDateAr(v.createdAt), cls: "badge" }
+        ].filter((b) => b.text).forEach((b) => {
+          const sp = document.createElement("span");
+          sp.className = b.cls;
+          sp.textContent = b.text;
+          meta.appendChild(sp);
+        });
+
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        const acts = document.createElement("div");
+        acts.className = "admin-row__actions";
+
+        const openBtn = document.createElement("a");
+        openBtn.href = `./watch.html?id=${encodeURIComponent(v.id)}`;
+        openBtn.target = "_blank";
+        openBtn.className = "btn btn--sm";
+        openBtn.textContent = "👁️";
+        openBtn.title = "فتح";
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "btn btn--sm";
+        copyBtn.textContent = "🔗 نسخ";
+        copyBtn.addEventListener("click", async () => {
+          const ok = await copyText(watchUrl);
+          showToast(ok ? "تم نسخ الرابط" : "تعذر النسخ", ok ? "success" : "error");
+        });
+
+        const waBtn = document.createElement("button");
+        waBtn.type = "button";
+        waBtn.className = "btn btn--wa btn--sm";
+        waBtn.textContent = "رسالة";
+        waBtn.title = "نسخ رسالة واتساب";
+        waBtn.addEventListener("click", async () => {
+          const msg = buildShareMessage({
+            collegeTitle: data.settings.siteTitle || SITE_CONFIG.SITE_TITLE,
+            title: v.title,
+            subjectName: subj,
+            yearName: yInfo.name,
+            termLabel: getTermLabel(v.term),
+            typeLabel: tInfo.label,
+            url: watchUrl
+          });
+          const ok = await copyText(msg);
+          showToast(ok ? "تم نسخ رسالة الواتساب" : "تعذر النسخ", ok ? "success" : "error");
+        });
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn btn--soft btn--sm";
+        editBtn.textContent = "تعديل";
+        editBtn.addEventListener("click", () => startEditVideo(v));
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "btn btn--sm";
+        toggleBtn.textContent = v.published === false ? "نشر" : "إخفاء";
+        toggleBtn.addEventListener("click", async () => {
+          await saveVideo({ ...v, published: v.published === false }, v.id);
+          await loadAllData();
+          showToast(v.published === false ? "تم نشر الفيديو للطلاب" : "تم إخفاء الفيديو", "success");
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn--danger btn--sm";
+        delBtn.textContent = "حذف";
+        delBtn.addEventListener("click", async () => {
+          if (!window.confirm(`هل أنت متأكد من حذف «${v.title}»؟`)) return;
+          await deleteVideo(v.id);
+          await loadAllData();
+          showToast("تم حذف الفيديو", "success");
+        });
+
+        [openBtn, copyBtn, waBtn, editBtn, toggleBtn, delBtn].forEach((b) => acts.appendChild(b));
+        row.appendChild(info);
+        row.appendChild(acts);
+        container.appendChild(row);
+      });
+    }
+
+    $("adminVideoSearch").addEventListener("input", renderAdminVideos);
+    $("adminVideoYearFilter").addEventListener("change", renderAdminVideos);
+    $("adminVideoPubFilter").addEventListener("change", renderAdminVideos);
+    $("refreshVideosBtn").addEventListener("click", () => loadAllData(true));
+
+    // ======================== الشُعَب والمواد ========================
+    function renderStructure() {
+      const tracksEl = $("tracksList");
+      tracksEl.textContent = "";
+      $("seedTracksBtn").classList.toggle("hidden", data.tracks.length > 0);
+
+      if (!data.tracks.length) {
+        tracksEl.innerHTML = `<div class="hint-text">لا توجد شُعَب مضافة بعد. اضغط «إضافة الشُعب الافتراضية» أو أضف شُعبة يدوياً.</div>`;
+      } else {
+        data.tracks.forEach((t) => {
+          const row = document.createElement("div");
+          row.className = "admin-row";
+          const info = document.createElement("div");
+          info.className = "admin-row__info";
+          info.innerHTML = `<div class="admin-row__title"></div><div class="admin-row__meta"><span class="badge">الترتيب: ${t.order || 1}</span></div>`;
+          info.querySelector(".admin-row__title").textContent = t.name;
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "btn btn--danger btn--sm";
+          del.textContent = "حذف";
+          del.addEventListener("click", async () => {
+            if (!window.confirm(`حذف شُعبة «${t.name}»؟`)) return;
+            try {
+              await deleteTrack(t.id);
+              await loadAllData();
+              showToast("تم حذف الشُعبة", "success");
+            } catch (err) {
+              console.error(err);
+              showToast("تعذر الحذف: " + (err.message || "راجع صلاحيات Realtime Database Rules"), "error");
+            }
+          });
+          row.appendChild(info);
+          row.appendChild(del);
+          tracksEl.appendChild(row);
+        });
+      }
+
+      const subsEl = $("subjectsList");
+      subsEl.textContent = "";
+      if (!data.subjects.length) {
+        subsEl.innerHTML = `<div class="hint-text">لا توجد مواد مضافة بعد.</div>`;
+      } else {
+        data.subjects.forEach((s) => {
+          const row = document.createElement("div");
+          row.className = "admin-row";
+          const info = document.createElement("div");
+          info.className = "admin-row__info";
+          const title = document.createElement("div");
+          title.className = "admin-row__title";
+          title.textContent = s.name;
+          const meta = document.createElement("div");
+          meta.className = "admin-row__meta";
+          [
+            getYearInfo(SITE_CONFIG.YEARS, s.year).name,
+            trackName(s.trackId),
+            getTermLabel(s.term)
+          ].forEach((txt) => {
+            const b = document.createElement("span");
+            b.className = "badge";
+            b.textContent = txt;
+            meta.appendChild(b);
+          });
+          info.appendChild(title);
+          info.appendChild(meta);
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "btn btn--danger btn--sm";
+          del.textContent = "حذف";
+          del.addEventListener("click", async () => {
+            if (!window.confirm(`حذف مادة «${s.name}»؟`)) return;
+            try {
+              await deleteSubject(s.id);
+              await loadAllData();
+              showToast("تم حذف المادة", "success");
+            } catch (err) {
+              console.error(err);
+              showToast("تعذر الحذف: " + (err.message || "راجع صلاحيات Realtime Database Rules"), "error");
+            }
+          });
+          row.appendChild(info);
+          row.appendChild(del);
+          subsEl.appendChild(row);
+        });
+      }
+    }
+
+    $("seedTracksBtn").addEventListener("click", async () => {
+      try {
+        for (const t of STARTER_TRACKS) {
+          await saveTrack(t, t.id);
+        }
+        await loadAllData();
+        showToast("تمت إضافة الشُعب الافتراضية ✓", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("تعذر الحفظ: " + (err.message || "راجع صلاحيات Realtime Database Rules"), "error");
+      }
+    });
+
+    $("trackForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await saveTrack({
+          name: $("trackNameInput").value,
+          order: Number($("trackOrderInput").value) || 1
+        });
+        $("trackNameInput").value = "";
+        await loadAllData();
+        showToast("تمت إضافة الشُعبة ✓", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("تعذر الحفظ: " + (err.message || "راجع صلاحيات Realtime Database Rules"), "error");
+      }
+    });
+
+    $("subjectForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await saveSubject({
+          name: $("subNameInput").value,
+          year: Number($("subYearInput").value),
+          trackId: $("subTrackInput").value || "general",
+          term: Number($("subTermInput").value),
+          order: data.subjects.length + 1
+        });
+        $("subNameInput").value = "";
+        await loadAllData();
+        showToast("تمت إضافة المادة ✓", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("تعذر الحفظ: " + (err.message || "راجع صلاحيات Realtime Database Rules"), "error");
+      }
+    });
+
+    // ======================== الإعدادات ========================
+    function populateSettingsForm() {
+      const s = data.settings;
+      $("setSiteTitle").value = s.siteTitle || SITE_CONFIG.SITE_TITLE;
+      $("setSiteSubtitle").value = s.siteSubtitle || SITE_CONFIG.SITE_SUBTITLE;
+      $("setAppUrl").value = s.appDownloadUrl || "";
+      $("setAnnEnabled").checked = Boolean(s.announcementEnabled);
+      $("setAnnText").value = s.announcementText || "";
+      $("setAnnUrl").value = s.announcementUrl || "";
+      $("setAllowYt").checked = s.allowYouTube !== false;
+      $("setShowWm").checked = s.showWatermark !== false;
+      $("setWmText").value = s.watermarkText || SITE_CONFIG.WATERMARK_TEXT;
+    }
+
+    $("settingsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await saveSettings({
+          siteTitle: $("setSiteTitle").value.trim() || SITE_CONFIG.SITE_TITLE,
+          siteSubtitle: $("setSiteSubtitle").value.trim() || SITE_CONFIG.SITE_SUBTITLE,
+          appDownloadUrl: $("setAppUrl").value.trim(),
+          announcementEnabled: $("setAnnEnabled").checked,
+          announcementText: $("setAnnText").value.trim(),
+          announcementUrl: $("setAnnUrl").value.trim(),
+          allowYouTube: $("setAllowYt").checked,
+          showWatermark: $("setShowWm").checked,
+          watermarkText: $("setWmText").value.trim() || SITE_CONFIG.WATERMARK_TEXT
+        });
+        await loadAllData(true);
+        showToast("تم حفظ الإعدادات ✓", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("تعذر حفظ الإعدادات: " + (err.message || "راجع صلاحيات Realtime Database Rules"), "error");
+      }
+    });
+
+    // ======================== مولّد الروابط الفوري + النسخ الاحتياطي ========================
+    let lastInstUrl = "";
+    let lastInstMsg = "";
+
+    $("instantForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const raw = $("instUrl").value.trim();
+      const res = resolveVideoSource(raw, { allowYouTube: data.settings.allowYouTube !== false });
+      if (!res.ok) {
+        showToast(res.error || "الرابط غير صالح", "error");
+        return;
+      }
+      const payload = {
+        u: raw,
+        t: $("instTitle").value.trim() || "محاضرة دراسية",
+        s: $("instSubject").value.trim(),
+        y: Number($("instYear").value) || 1,
+        d: $("instDesc").value.trim()
+      };
+      const url = buildInstantWatchUrl(payload);
+      lastInstUrl = url;
+      lastInstMsg = buildShareMessage({
+        collegeTitle: data.settings.siteTitle || SITE_CONFIG.SITE_TITLE,
+        title: payload.t,
+        subjectName: payload.s,
+        yearName: getYearInfo(SITE_CONFIG.YEARS, payload.y).name,
+        url
+      });
+      $("instWatchUrl").textContent = url;
+      $("openInstBtn").href = url;
+      $("instResultBox").classList.remove("hidden");
+      showToast("تم توليد الرابط الفوري ✓", "success");
+    });
+
+    $("copyInstUrlBtn").addEventListener("click", async () => {
+      const ok = await copyText(lastInstUrl);
+      showToast(ok ? "تم نسخ الرابط الفوري" : "تعذر النسخ", ok ? "success" : "error");
+    });
+    $("waInstBtn").addEventListener("click", () => openWhatsAppShare(lastInstMsg));
+
+    $("exportJsonBtn").addEventListener("click", async () => {
+      try {
+        const dump = await exportAllData();
+        const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `techdev-videos-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast("تم تحميل النسخة الاحتياطية", "success");
+      } catch (err) {
+        showToast("تعذر التصدير", "error");
+      }
+    });
+
+    $("importJsonInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const json = JSON.parse(text);
+        if (!window.confirm("سيتم استيراد الشُعَب والمواد والفيديوهات من هذا الملف. متابعة؟")) return;
+        await importAllData(json);
+        await loadAllData(true);
+        showToast("تم استيراد النسخة الاحتياطية بنجاح ✓", "success");
+      } catch (err) {
+        showToast("فشل الاستيراد: " + (err.message || "ملف غير صالح"), "error");
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    // ======================== تحميل البيانات والمصادقة ========================
+    async function loadAllData(force = false) {
+      const [settings, tracks, subjects, videos] = await Promise.all([
+        getSettings(force),
+        getTracks(force),
+        getSubjects(force),
+        getVideos({ includeUnpublished: true, forceRefresh: force })
+      ]);
+      data.settings = settings;
+      data.tracks = tracks;
+      data.subjects = subjects;
+      data.videos = videos;
+
+      $("adminSubtitle").textContent = settings.siteTitle || SITE_CONFIG.SITE_TITLE;
+      fillTrackSelects();
+      fillVideoSubjectSelect();
+      renderAdminVideos();
+      renderStructure();
+      populateSettingsForm();
+    }
+
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("loginError").classList.add("hidden");
+      $("loginSubmitBtn").disabled = true;
+      $("loginSubmitBtn").textContent = "جاري التحقق...";
+      try {
+        await loginAdmin($("loginEmail").value, $("loginPassword").value);
+      } catch (err) {
+        $("loginError").textContent = err.message || "بيانات الدخول غير صحيحة.";
+        $("loginError").classList.remove("hidden");
+      } finally {
+        $("loginSubmitBtn").disabled = false;
+        $("loginSubmitBtn").textContent = "دخول للوحة الإدارة";
+      }
+    });
+
+    $("logoutBtn").addEventListener("click", async () => {
+      await logoutAdmin();
+      showToast("تم تسجيل الخروج");
+    });
+
+    onAdminAuthChange(async (user) => {
+      $("authLoading").classList.add("hidden");
+      if (!user) {
+        $("adminApp").classList.add("hidden");
+        $("logoutBtn").classList.add("hidden");
+        $("loginView").classList.remove("hidden");
+        return;
+      }
+
+      $("loginView").classList.add("hidden");
+      $("adminApp").classList.remove("hidden");
+      if (isDemoMode()) {
+        $("demoBanner").classList.remove("hidden");
+      } else {
+        $("logoutBtn").classList.remove("hidden");
+      }
+
+      try {
+        await loadAllData(true);
+      } catch (err) {
+        console.error(err);
+        showToast("تعذر تحميل البيانات — راجع صلاحيات Realtime Database Rules", "error");
+      }
+    });
+  </script>
+</body>
+</html>

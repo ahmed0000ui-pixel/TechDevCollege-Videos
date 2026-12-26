@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>كلية التكنولوجيا والتنمية — مشاهدة الفيديو</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="fileProtocolWarn" class="container hidden">
+    <div class="notice-banner notice-banner--error">
+      <span>⚠️ افتح الرابط من خلال <strong>GitHub Pages (https://...)</strong> وليس من ملف محلي حتى يعمل المشغل وقاعدة البيانات بدون أخطاء.</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a href="./index.html" class="brand">
+        <span class="brand__logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3L2 8l10 5 10-5-10-5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M6 10.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand__text">
+          <div id="headerTitle" class="brand__title">كلية التكنولوجيا والتنمية</div>
+          <div id="headerSubtitle" class="brand__sub">مشغل المحاضرات</div>
+        </span>
+      </a>
+
+      <div class="header-actions">
+        <a id="backYearLink" href="./index.html" class="btn btn--sm">📚 <span class="header-hide-sm">كل المحاضرات</span></a>
+        <button id="themeToggle" class="btn btn--icon" type="button" title="تبديل المظهر" aria-label="تبديل الوضع">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <div id="loadingState" class="empty-state">
+        <div class="spinner"></div>
+        <p>جاري تجهيز الفيديو...</p>
+      </div>
+
+      <div id="errorState" class="empty-state hidden">
+        <div style="font-size:2.2rem">⚠️</div>
+        <p id="errorText">تعذر العثور على الفيديو.</p>
+        <a href="./index.html" class="btn btn--primary btn--sm">العودة لكل الفرق</a>
+      </div>
+
+      <div id="watchContent" class="hidden">
+        <nav id="watchBreadcrumb" class="breadcrumb hidden" aria-label="مسار التنقل"></nav>
+
+        <div id="watchLayout" class="watch-layout">
+          <div class="watch-main">
+            <!-- غلاف المشغل المحمي للموبايل -->
+            <div class="watch-player-wrap">
+              <section class="player-shell" aria-label="مشغل الفيديو">
+                <div id="playerFrame" class="player-frame"></div>
+                <div id="watermarkOverlay" class="player-watermark hidden"></div>
+              </section>
+            </div>
+
+            <!-- شريط الأزرار تحت الفيديو -->
+            <div class="player-bar">
+              <div class="player-bar__group">
+                <a id="fullscreenBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn--soft btn--sm hidden">
+                  ⛶ فتح بملء الشاشة
+                </a>
+                <button id="watchedToggleBtn" type="button" class="btn btn--sm hidden">
+                  ☐ علّم كـ «تمت المشاهدة»
+                </button>
+              </div>
+              <div class="player-bar__group">
+                <a id="prevLessonBtn" href="#" class="btn btn--sm hidden">→ السابق</a>
+                <a id="nextLessonBtn" href="#" class="btn btn--sm hidden">التالي ←</a>
+                <button id="copyWatchLinkBtn" type="button" class="btn btn--sm">🔗 نسخ الرابط</button>
+                <button id="waShareBtn" type="button" class="btn btn--wa btn--sm">واتساب</button>
+              </div>
+            </div>
+
+            <p class="hint-text">لأفضل مشاهدة على الموبايل: لفّ الشاشة بالعرض أو اضغط زر «فتح بملء الشاشة».</p>
+
+            <!-- تفاصيل الفيديو والملاحظات -->
+            <article class="watch-card">
+              <h1 id="videoTitle" class="watch-title">عنوان الفيديو</h1>
+              <div id="videoMetaBadges" class="filter-row" style="gap:6px"></div>
+              <p id="videoDesc" class="watch-desc hidden"></p>
+
+              <div id="attachmentsSection" class="hidden">
+                <div style="font-weight:800;font-size:0.9rem;margin-bottom:8px">📎 الملفات والمرفقات</div>
+                <div id="attachmentsList" class="attachments-list"></div>
+              </div>
+            </article>
+          </div>
+
+          <!-- قائمة تشغيل نفس المادة -->
+          <aside id="playlistAside" class="playlist-box hidden">
+            <div class="playlist-box__head">
+              <span id="playlistHeading">فيديوهات المادة</span>
+              <span id="playlistCount" class="badge">0</span>
+            </div>
+            <div id="playlistItems" class="playlist-items"></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <span id="footerText">© كلية التكنولوجيا والتنمية</span>
+      <a href="./index.html">العودة لكل الفرق الدراسية</a>
+    </div>
+  </footer>
+
+  <script>
+    if (location.protocol === "file:") {
+      document.getElementById("fileProtocolWarn").classList.remove("hidden");
+    }
+  </script>
+
+  <script type="module">
+    import { SITE_CONFIG } from "./config.js";
+    import {
+      getTypeInfo, getTermLabel, getYearInfo, resolveVideoSource,
+      decodeInstantPayload, buildShareMessage, copyText, openWhatsAppShare,
+      applySavedTheme, toggleTheme, isWatched, setWatched, pushRecentVideo,
+      showToast, registerPwa, sanitizeHttpUrl
+    } from "./player-utils.js";
+    import {
+      getSettings, getTracks, getSubjects, getVideos, getVideoById, sortSubjectPlaylist
+    } from "./db.js";
+
+    const currentTheme = applySavedTheme();
+    registerPwa();
+
+    const themeBtn = document.getElementById("themeToggle");
+    themeBtn.textContent = currentTheme === "dark" ? "☀️" : "🌙";
+    themeBtn.addEventListener("click", () => {
+      const next = toggleTheme();
+      themeBtn.textContent = next === "dark" ? "☀️" : "🌙";
+    });
+
+    const $ = (id) => document.getElementById(id);
+    const params = new URLSearchParams(window.location.search);
+    const idParam = (params.get("id") || "").trim();
+    const instantParam = (params.get("v") || "").trim();
+    const rawUrlParam = (params.get("url") || params.get("src") || "").trim();
+
+    function showError(msg) {
+      $("loadingState").classList.add("hidden");
+      $("errorText").textContent = msg;
+      $("errorState").classList.remove("hidden");
+    }
+
+    function renderPlayer(videoUrl, settings, showWatermark) {
+      const frame = $("playerFrame");
+      frame.textContent = "";
+      const resolved = resolveVideoSource(videoUrl, { allowYouTube: settings.allowYouTube !== false });
+
+      if (!resolved.ok) {
+        const div = document.createElement("div");
+        div.className = "player-msg";
+        div.textContent = resolved.error || "رابط الفيديو غير صالح.";
+        frame.appendChild(div);
+        return resolved;
+      }
+
+      if (resolved.mode === "video") {
+        const video = document.createElement("video");
+        video.src = resolved.src;
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        video.addEventListener("error", () => {
+          const msg = document.createElement("div");
+          msg.className = "player-msg";
+          msg.innerHTML = `<p>تعذر تشغيل الفيديو المباشر. تأكد أن الرابط عام ويدعم البث.</p>`;
+          const fallback = document.createElement("a");
+          fallback.href = resolved.originalUrl;
+          fallback.target = "_blank";
+          fallback.rel = "noopener noreferrer";
+          fallback.className = "btn btn--soft btn--sm";
+          fallback.textContent = "فتح الرابط في نافذة جديدة";
+          msg.appendChild(fallback);
+          frame.textContent = "";
+          frame.appendChild(msg);
+        });
+        frame.appendChild(video);
+      } else {
+        const iframe = document.createElement("iframe");
+        iframe.src = resolved.src;
+        iframe.setAttribute("dir", "ltr");
+        iframe.setAttribute("frameborder", "0");
+        iframe.setAttribute("scrolling", "no");
+        iframe.setAttribute("allowfullscreen", "true");
+        iframe.setAttribute("webkitallowfullscreen", "true");
+        iframe.setAttribute("mozallowfullscreen", "true");
+        iframe.setAttribute("loading", "eager");
+        iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+        iframe.setAttribute("title", "مشغل فيديو كلية التكنولوجيا والتنمية");
+        iframe.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media";
+        frame.appendChild(iframe);
+      }
+
+      // زر ملء الشاشة الاحتياطي
+      const fsBtn = $("fullscreenBtn");
+      fsBtn.href = resolved.src;
+      fsBtn.classList.remove("hidden");
+
+      // العلامة المائية الخفيفة غير المعيقة للتحكم
+      const wmEnabled = settings.showWatermark !== false && showWatermark !== false;
+      const wmText = settings.watermarkText || SITE_CONFIG.WATERMARK_TEXT || SITE_CONFIG.SITE_TITLE;
+      if (wmEnabled && wmText) {
+        $("watermarkOverlay").textContent = wmText;
+        $("watermarkOverlay").classList.remove("hidden");
+      }
+
+      return resolved;
+    }
+
+    function updateWatchedButton(videoId) {
+      const btn = $("watchedToggleBtn");
+      const done = isWatched(videoId);
+      btn.className = done ? "btn btn--success btn--sm" : "btn btn--sm";
+      btn.textContent = done ? "✓ تمت المشاهدة" : "☐ علّم كـ «تمت المشاهدة»";
+    }
+
+    async function init() {
+      const settings = await getSettings().catch(() => ({
+        siteTitle: SITE_CONFIG.SITE_TITLE,
+        siteSubtitle: SITE_CONFIG.SITE_SUBTITLE,
+        allowYouTube: SITE_CONFIG.ALLOW_YOUTUBE,
+        showWatermark: SITE_CONFIG.SHOW_WATERMARK,
+        watermarkText: SITE_CONFIG.WATERMARK_TEXT
+      }));
+
+      const siteTitle = settings.siteTitle || SITE_CONFIG.SITE_TITLE;
+      $("headerTitle").textContent = siteTitle;
+      $("footerText").textContent = `© ${siteTitle}`;
+
+      // 1) وضع قاعدة البيانات (?id=...)
+      if (idParam) {
+        try {
+          const [video, tracks, subjects, allPubVideos] = await Promise.all([
+            getVideoById(idParam),
+            getTracks().catch(() => []),
+            getSubjects().catch(() => []),
+            getVideos({ includeUnpublished: false }).catch(() => [])
+          ]);
+
+          if (!video) {
+            showError("لم يتم العثور على هذا الفيديو أو تم حذفه.");
+            return;
+          }
+
+          const trackObj = tracks.find((t) => t.id === video.trackId);
+          const subjectObj = subjects.find((s) => s.id === video.subjectId);
+          const yInfo = getYearInfo(SITE_CONFIG.YEARS, video.year);
+          const tInfo = getTypeInfo(video.type);
+          const termLabel = getTermLabel(video.term);
+
+          document.title = `${video.title} — ${siteTitle}`;
+          $("headerSubtitle").textContent = subjectObj ? subjectObj.name : yInfo.name;
+          $("backYearLink").href = `./index.html?year=${video.year}`;
+
+          // Breadcrumb
+          const bc = $("watchBreadcrumb");
+          bc.textContent = "";
+          const addCrumb = (label, href) => {
+            if (href) {
+              const a = document.createElement("a");
+              a.href = href;
+              a.textContent = label;
+              bc.appendChild(a);
+            } else {
+              const s = document.createElement("strong");
+              s.textContent = label;
+              bc.appendChild(s);
+            }
+          };
+          const sep = () => {
+            const sp = document.createElement("span");
+            sp.textContent = "/";
+            bc.appendChild(sp);
+          };
+          addCrumb("الرئيسية", "./index.html"); sep();
+          addCrumb(yInfo.name, `./index.html?year=${video.year}`);
+          if (subjectObj) {
+            sep();
+            addCrumb(subjectObj.name, `./index.html?year=${video.year}&subject=${encodeURIComponent(subjectObj.id)}`);
+          }
+          bc.classList.remove("hidden");
+
+          // المشغل
+          const resolved = renderPlayer(video.url, settings, video.showWatermark);
+
+          // التفاصيل والشارات
+          $("videoTitle").textContent = video.title;
+          const badges = $("videoMetaBadges");
+          badges.textContent = "";
+          [
+            { text: yInfo.name, cls: "badge badge--accent" },
+            { text: trackObj ? trackObj.name : "", cls: "badge" },
+            { text: termLabel, cls: "badge" },
+            { text: subjectObj ? subjectObj.name : "", cls: "badge" },
+            { text: `${tInfo.icon} ${tInfo.label}`, cls: "badge" },
+            { text: resolved.ok ? resolved.providerLabel : "", cls: "badge" },
+            { text: video.published === false ? "مسودة غير منشورة" : "", cls: "badge badge--warning" }
+          ].filter((b) => b.text).forEach((b) => {
+            const el = document.createElement("span");
+            el.className = b.cls;
+            el.textContent = b.text;
+            badges.appendChild(el);
+          });
+
+          if (video.description) {
+            $("videoDesc").textContent = video.description;
+            $("videoDesc").classList.remove("hidden");
+          }
+
+          // المرفقات
+          if (Array.isArray(video.attachments) && video.attachments.length > 0) {
+            const attList = $("attachmentsList");
+            attList.textContent = "";
+            let added = 0;
+            video.attachments.forEach((att) => {
+              const safeUrl = sanitizeHttpUrl(att.url);
+              if (!safeUrl) return;
+              const a = document.createElement("a");
+              a.href = safeUrl;
+              a.target = "_blank";
+              a.rel = "noopener noreferrer";
+              a.className = "btn btn--soft btn--sm";
+              a.textContent = `📄 ${att.label}`;
+              attList.appendChild(a);
+              added++;
+            });
+            if (added > 0) $("attachmentsSection").classList.remove("hidden");
+          }
+
+          // زر تمت المشاهدة + سجل المشاهدة الأخيرة
+          $("watchedToggleBtn").classList.remove("hidden");
+          updateWatchedButton(video.id);
+          $("watchedToggleBtn").addEventListener("click", () => {
+            const next = !isWatched(video.id);
+            setWatched(video.id, next);
+            updateWatchedButton(video.id);
+            showToast(next ? "تم التعليم كمُشاهد ✓" : "تم إلغاء علامة المشاهدة", "success");
+          });
+          pushRecentVideo({
+            id: video.id,
+            title: video.title,
+            subjectName: subjectObj ? subjectObj.name : "",
+            year: video.year,
+            type: video.type
+          });
+
+          // قائمة تشغيل نفس المادة + السابق / التالي
+          const playlist = video.subjectId
+            ? sortSubjectPlaylist(allPubVideos.filter((v) => v.subjectId === video.subjectId))
+            : [];
+
+          if (playlist.length > 1) {
+            $("playlistAside").classList.remove("hidden");
+            $("playlistHeading").textContent = subjectObj ? subjectObj.name : "فيديوهات المادة";
+            $("playlistCount").textContent = playlist.length;
+            const listEl = $("playlistItems");
+            listEl.textContent = "";
+            playlist.forEach((item, idx) => {
+              const a = document.createElement("a");
+              a.href = `./watch.html?id=${encodeURIComponent(item.id)}`;
+              a.className = `playlist-item ${item.id === video.id ? "is-current" : ""}`;
+              const num = document.createElement("span");
+              num.className = "playlist-item__num";
+              num.textContent = isWatched(item.id) ? "✓" : idx + 1;
+              const body = document.createElement("div");
+              body.className = "playlist-item__body";
+              const t = document.createElement("div");
+              t.className = "playlist-item__title";
+              t.textContent = item.title;
+              const m = document.createElement("div");
+              m.className = "playlist-item__meta";
+              m.textContent = getTypeInfo(item.type).label;
+              body.appendChild(t);
+              body.appendChild(m);
+              a.appendChild(num);
+              a.appendChild(body);
+              listEl.appendChild(a);
+            });
+
+            const curIdx = playlist.findIndex((p) => p.id === video.id);
+            if (curIdx > 0) {
+              $("prevLessonBtn").href = `./watch.html?id=${encodeURIComponent(playlist[curIdx - 1].id)}`;
+              $("prevLessonBtn").classList.remove("hidden");
+            }
+            if (curIdx >= 0 && curIdx < playlist.length - 1) {
+              $("nextLessonBtn").href = `./watch.html?id=${encodeURIComponent(playlist[curIdx + 1].id)}`;
+              $("nextLessonBtn").classList.remove("hidden");
+            }
+          } else {
+            $("watchLayout").classList.add("watch-layout--solo");
+          }
+
+          // المشاركة
+          const shareUrl = window.location.href;
+          $("copyWatchLinkBtn").addEventListener("click", async () => {
+            const ok = await copyText(shareUrl);
+            showToast(ok ? "تم نسخ رابط المشاهدة" : "تعذر النسخ", ok ? "success" : "error");
+          });
+          $("waShareBtn").addEventListener("click", () => {
+            const msg = buildShareMessage({
+              collegeTitle: siteTitle,
+              title: video.title,
+              subjectName: subjectObj ? subjectObj.name : "",
+              yearName: yInfo.name,
+              termLabel,
+              typeLabel: tInfo.label,
+              url: shareUrl
+            });
+            openWhatsAppShare(msg);
+          });
+
+          $("loadingState").classList.add("hidden");
+          $("watchContent").classList.remove("hidden");
+          return;
+        } catch (err) {
+          console.error(err);
+          showError("تعذر تحميل الفيديو. تأكد من صلاحية الرابط ومن إعدادات السيرفر.");
+          return;
+        }
+      }
+
+      // 2) وضع الرابط الفوري المشفر (?v=...) — يعمل بدون أي سيرفر
+      if (instantParam) {
+        const data = decodeInstantPayload(instantParam);
+        if (!data || !data.u) {
+          showError("الرابط الفوري غير صالح أو تالف.");
+          return;
+        }
+        $("watchLayout").classList.add("watch-layout--solo");
+        const title = data.t || "محاضرة دراسية";
+        document.title = `${title} — ${siteTitle}`;
+        $("videoTitle").textContent = title;
+        const resolved = renderPlayer(data.u, settings, true);
+
+        const badges = $("videoMetaBadges");
+        [
+          data.y ? { text: getYearInfo(SITE_CONFIG.YEARS, data.y).name, cls: "badge badge--accent" } : null,
+          data.s ? { text: data.s, cls: "badge" } : null,
+          resolved.ok ? { text: resolved.providerLabel, cls: "badge" } : null
+        ].filter(Boolean).forEach((b) => {
+          const el = document.createElement("span");
+          el.className = b.cls;
+          el.textContent = b.text;
+          badges.appendChild(el);
+        });
+
+        if (data.d) {
+          $("videoDesc").textContent = data.d;
+          $("videoDesc").classList.remove("hidden");
+        }
+
+        const shareUrl = window.location.href;
+        $("copyWatchLinkBtn").addEventListener("click", async () => {
+          const ok = await copyText(shareUrl);
+          showToast(ok ? "تم نسخ الرابط" : "تعذر النسخ", ok ? "success" : "error");
+        });
+        $("waShareBtn").addEventListener("click", () => {
+          openWhatsAppShare(buildShareMessage({
+            collegeTitle: siteTitle,
+            title,
+            subjectName: data.s || "",
+            yearName: data.y ? getYearInfo(SITE_CONFIG.YEARS, data.y).name : "",
+            url: shareUrl
+          }));
+        });
+
+        $("loadingState").classList.add("hidden");
+        $("watchContent").classList.remove("hidden");
+        return;
+      }
+
+      // 3) التوافق مع الروابط المباشرة القديمة (?url=...)
+      if (rawUrlParam) {
+        $("watchLayout").classList.add("watch-layout--solo");
+        $("videoTitle").textContent = siteTitle;
+        const resolved = renderPlayer(rawUrlParam, settings, true);
+        if (resolved.ok) {
+          const el = document.createElement("span");
+          el.className = "badge badge--accent";
+          el.textContent = resolved.providerLabel;
+          $("videoMetaBadges").appendChild(el);
+        }
+        const shareUrl = window.location.href;
+        $("copyWatchLinkBtn").addEventListener("click", async () => {
+          const ok = await copyText(shareUrl);
+          showToast(ok ? "تم نسخ الرابط" : "تعذر النسخ", ok ? "success" : "error");
+        });
+        $("waShareBtn").addEventListener("click", () => {
+          openWhatsAppShare(buildShareMessage({ collegeTitle: siteTitle, url: shareUrl }));
+        });
+        $("loadingState").classList.add("hidden");
+        $("watchContent").classList.remove("hidden");
+        return;
+      }
+
+      showError("لم يتم تحديد فيديو للمشاهدة. اختر محاضرة من الصفحة الرئيسية.");
+    }
+
+    init();
+  </script>
+</body>
+</html>

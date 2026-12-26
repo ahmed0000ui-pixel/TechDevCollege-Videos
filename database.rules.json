@@ -1,0 +1,26 @@
+{
+  "rules": {
+    "videos": {
+      ".indexOn": [
+        "published"
+      ],
+      ".read": "(query.orderByChild == 'published' && query.equalTo == true) || (auth != null && auth.token.email == 'REPLACE_WITH_YOUR_ADMIN_EMAIL')",
+      ".write": "auth != null && auth.token.email == 'REPLACE_WITH_YOUR_ADMIN_EMAIL'",
+      "$videoId": {
+        ".read": "data.child('published').val() == true || (auth != null && auth.token.email == 'REPLACE_WITH_YOUR_ADMIN_EMAIL')"
+      }
+    },
+    "tracks": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email == 'REPLACE_WITH_YOUR_ADMIN_EMAIL'"
+    },
+    "subjects": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email == 'REPLACE_WITH_YOUR_ADMIN_EMAIL'"
+    },
+    "settings": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email == 'REPLACE_WITH_YOUR_ADMIN_EMAIL'"
+    }
+  }
+}

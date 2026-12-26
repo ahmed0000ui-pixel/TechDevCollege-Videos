@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>كلية التكنولوجيا والتنمية — منصة الفيديوهات</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="fileProtocolWarn" class="container hidden">
+    <div class="notice-banner notice-banner--error">
+      <span>⚠️ هذه الصفحة تعمل بروتوكول ملف محلي (file://)؛ لكي تعمل قاعدة البيانات والمشغلات بشكل صحيح، ارفع الملفات على <strong>GitHub Pages</strong> وافتح الرابط الذي يبدأ بـ <strong>https://</strong>.</span>
+    </div>
+  </div>
+
+  <!-- شريط التنويهات -->
+  <div id="announcementBar" class="announcement-bar hidden">
+    <div class="container announcement-bar__inner">
+      <div>
+        <span id="announcementText"></span>
+        <a id="announcementLink" class="announcement-bar__link hidden" href="#" target="_blank" rel="noopener noreferrer"> عرض التفاصيل</a>
+      </div>
+      <button id="announcementClose" class="announcement-bar__close" type="button" aria-label="إغلاق التنويه">×</button>
+    </div>
+  </div>
+
+  <!-- الهيدر -->
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a href="./index.html" class="brand">
+        <span class="brand__logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3L2 8l10 5 10-5-10-5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M6 10.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand__text">
+          <div id="headerTitle" class="brand__title">كلية التكنولوجيا والتنمية</div>
+          <div id="headerSubtitle" class="brand__sub">منصة المحاضرات والفيديوهات الدراسية</div>
+        </span>
+      </a>
+
+      <div class="header-actions">
+        <a id="appDownloadBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn--soft btn--sm hidden">
+          📱 <span class="header-hide-sm">تطبيق الكلية</span>
+        </a>
+        <button id="themeToggle" class="btn btn--icon" type="button" title="تبديل المظهر" aria-label="تبديل الوضع الليلي والنهاري">🌙</button>
+        <a href="./admin.html" class="btn btn--sm" title="لوحة الإدارة وإضافة الفيديوهات">
+          🔒 <span class="header-hide-sm">الإدارة</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <div id="demoBanner" class="notice-banner hidden">
+        <span>ℹ️ الموقع يعمل حالياً في <strong>وضع المعاينة المحلية (Demo)</strong> قبل ربط Firebase. أضف بيانات Firebase في ملف <code>config.js</code> لتفعيل المزامنة أونلاين لكل الطلاب.</span>
+        <a href="./admin.html" class="btn btn--sm btn--primary">فتح لوحة الإدارة</a>
+      </div>
+
+      <!-- الواجهة الرئيسية (تُعرض عند عدم تحديد ?year=) -->
+      <section id="homeView" class="hidden">
+        <div class="hero">
+          <h1 id="heroTitle" class="hero__title">كلية التكنولوجيا والتنمية</h1>
+          <p id="heroDesc" class="hero__desc">اختر فرقتك الدراسية لتصفح جميع المحاضرات، السكاشن، والمراجعات منظّمة حسب الشُعبة والترم والمادة، مع مرفقات PDF ومتابعة ما شاهدته.</p>
+          <div class="search-box">
+            <span class="search-box__icon">🔍</span>
+            <input id="homeSearchInput" type="search" placeholder="ابحث عن محاضرة أو مادة في كل الفرق..." autocomplete="off" />
+          </div>
+        </div>
+
+        <div id="homeSearchResultsWrap" class="hidden">
+          <div class="section-head">
+            <h2 class="section-title">نتائج البحث</h2>
+            <button id="clearHomeSearch" class="btn btn--sm" type="button">مسح البحث</button>
+          </div>
+          <div id="homeSearchResults" class="videos-grid"></div>
+        </div>
+
+        <div id="recentSection" class="hidden">
+          <div class="section-head">
+            <h2 class="section-title">🕒 آخر ما شاهدت</h2>
+          </div>
+          <div id="recentStrip" class="recent-strip"></div>
+        </div>
+
+        <div class="section-head">
+          <h2 class="section-title">🎓 السنوات الدراسية</h2>
+          <span class="hint-text">كل فرقة لها رابط مباشر مستقل يمكنك مشاركته مع دفعتها</span>
+        </div>
+        <div id="yearsGrid" class="years-grid"></div>
+
+        <div class="section-head">
+          <h2 class="section-title">🆕 أحدث الفيديوهات المضافة</h2>
+        </div>
+        <div id="latestVideosGrid" class="videos-grid"></div>
+      </section>
+
+      <!-- واجهة الفرقة الواحدة (?year=1..4) -->
+      <section id="yearView" class="hidden">
+        <nav class="breadcrumb" aria-label="مسار التنقل">
+          <a href="./index.html">الرئيسية (كل الفرق)</a>
+          <span>/</span>
+          <strong id="yearBreadcrumbName">الفرقة الأولى</strong>
+        </nav>
+
+        <div class="section-head" style="margin-top:0">
+          <div>
+            <h1 id="yearPageTitle" class="hero__title" style="font-size:clamp(1.3rem,3.4vw,1.9rem)">الفرقة الأولى</h1>
+            <p id="yearPageDesc" class="hint-text"></p>
+          </div>
+          <button id="copyYearLinkBtn" class="btn btn--soft btn--sm" type="button">🔗 نسخ رابط هذه الفرقة</button>
+        </div>
+
+        <div class="filter-panel">
+          <div class="filter-row">
+            <div class="search-box" style="max-width:100%">
+              <span class="search-box__icon">🔍</span>
+              <input id="yearSearchInput" type="search" placeholder="ابحث باسم المحاضرة أو المادة..." autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <span class="hint-text" style="min-width:58px">الشُعبة:</span>
+            <div id="trackChips" class="chips"></div>
+          </div>
+
+          <div class="filter-row">
+            <span class="hint-text" style="min-width:58px">الترم:</span>
+            <div id="termChips" class="chips"></div>
+          </div>
+
+          <div class="filter-row">
+            <select id="subjectFilter" class="select filter-select" aria-label="تصفية حسب المادة">
+              <option value="">كل المواد</option>
+            </select>
+            <select id="typeFilter" class="select filter-select" aria-label="تصفية حسب نوع الفيديو">
+              <option value="">كل الأنواع (محاضرة / سكشن / مراجعة)</option>
+            </select>
+            <select id="statusFilter" class="select filter-select" aria-label="تصفية حسب حالة المشاهدة">
+              <option value="">الكل (مشاهد وغير مشاهد)</option>
+              <option value="unwatched">لم يُشاهد بعد</option>
+              <option value="watched">تمت مشاهدته فقط</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-head" style="margin-top:10px">
+          <h2 id="yearResultsCount" class="section-title">الفيديوهات</h2>
+        </div>
+        <div id="yearVideosGrid" class="videos-grid"></div>
+      </section>
+
+      <!-- حالة التحميل -->
+      <div id="loadingState" class="empty-state">
+        <div class="spinner"></div>
+        <p>جاري تحميل المحاضرات...</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <span id="footerText">© كلية التكنولوجيا والتنمية — منصة الفيديوهات التعليمية</span>
+      <div style="display:flex;gap:12px;align-items:center">
+        <a href="./index.html">كل الفرق</a>
+        <a href="./admin.html">لوحة الإدارة</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    if (location.protocol === "file:") {
+      document.getElementById("fileProtocolWarn").classList.remove("hidden");
+    }
+  </script>
+
+  <script type="module">
+    import { SITE_CONFIG } from "./config.js";
+    import {
+      VIDEO_TYPES, TERMS, getTypeInfo, getTermLabel, getYearInfo,
+      resolveVideoSource, buildWatchUrl, buildYearUrl, buildShareMessage,
+      copyText, openWhatsAppShare, applySavedTheme, toggleTheme,
+      getWatchedSet, getRecentVideos, isAnnouncementDismissed,
+      dismissAnnouncement, showToast, registerPwa, sanitizeHttpUrl
+    } from "./player-utils.js";
+    import {
+      isDemoMode, getSettings, getTracks, getSubjects, getVideos
+    } from "./db.js";
+
+    const currentTheme = applySavedTheme();
+    registerPwa();
+
+    const themeBtn = document.getElementById("themeToggle");
+    themeBtn.textContent = currentTheme === "dark" ? "☀️" : "🌙";
+    themeBtn.addEventListener("click", () => {
+      const next = toggleTheme();
+      themeBtn.textContent = next === "dark" ? "☀️" : "🌙";
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const activeYearParam = Number(params.get("year") || 0);
+    const initialTrackParam = params.get("track") || "";
+    const initialTermParam = params.get("term") || "";
+    const initialSubjectParam = params.get("subject") || "";
+
+    let state = {
+      settings: {},
+      tracks: [],
+      subjects: [],
+      videos: [],
+      year: activeYearParam >= 1 ? activeYearParam : 0,
+      trackId: initialTrackParam,
+      term: initialTermParam,
+      subjectId: initialSubjectParam,
+      type: "",
+      status: "",
+      search: ""
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function trackName(id) {
+      return (state.tracks.find((t) => t.id === id) || {}).name || "عام";
+    }
+
+    function subjectName(id) {
+      return (state.subjects.find((s) => s.id === id) || {}).name || "";
+    }
+
+    function renderAnnouncement() {
+      const s = state.settings;
+      if (!s.announcementEnabled || !s.announcementText || isAnnouncementDismissed(s.announcementText)) {
+        return;
+      }
+      $("announcementText").textContent = s.announcementText;
+      const safeUrl = sanitizeHttpUrl(s.announcementUrl);
+      if (safeUrl) {
+        $("announcementLink").href = safeUrl;
+        $("announcementLink").classList.remove("hidden");
+      }
+      $("announcementBar").classList.remove("hidden");
+      $("announcementClose").addEventListener("click", () => {
+        dismissAnnouncement(s.announcementText);
+        $("announcementBar").classList.add("hidden");
+      });
+    }
+
+    function applyBranding() {
+      const title = state.settings.siteTitle || SITE_CONFIG.SITE_TITLE;
+      const sub = state.settings.siteSubtitle || SITE_CONFIG.SITE_SUBTITLE;
+      document.title = state.year
+        ? `${getYearInfo(SITE_CONFIG.YEARS, state.year).name} — ${title}`
+        : `${title} — منصة الفيديوهات`;
+      $("headerTitle").textContent = title;
+      $("headerSubtitle").textContent = sub;
+      $("heroTitle").textContent = title;
+      $("footerText").textContent = `© ${title} — ${sub}`;
+
+      const appUrl = sanitizeHttpUrl(state.settings.appDownloadUrl || SITE_CONFIG.APP_DOWNLOAD_URL);
+      if (appUrl) {
+        $("appDownloadBtn").href = appUrl;
+        $("appDownloadBtn").classList.remove("hidden");
+      }
+    }
+
+    function createVideoCard(video) {
+      const watched = getWatchedSet().has(video.id);
+      const tInfo = getTypeInfo(video.type);
+      const yInfo = getYearInfo(SITE_CONFIG.YEARS, video.year);
+      const subj = subjectName(video.subjectId);
+      const trk = trackName(video.trackId);
+      const watchHref = `./watch.html?id=${encodeURIComponent(video.id)}`;
+      const fullWatchUrl = buildWatchUrl(video.id);
+      const resolved = resolveVideoSource(video.url, { allowYouTube: state.settings.allowYouTube !== false });
+
+      const card = document.createElement("article");
+      card.className = "video-card";
+
+      const thumb = document.createElement("a");
+      thumb.href = watchHref;
+      thumb.className = "video-card__thumb";
+      thumb.setAttribute("aria-label", `مشاهدة ${video.title}`);
+
+      const badgeTop = document.createElement("div");
+      badgeTop.className = "video-card__badge-top";
+      const typeBadge = document.createElement("span");
+      typeBadge.className = "badge badge--dark";
+      typeBadge.textContent = `${tInfo.icon} ${tInfo.label}`;
+      badgeTop.appendChild(typeBadge);
+      if (Array.isArray(video.attachments) && video.attachments.length > 0) {
+        const pdfBadge = document.createElement("span");
+        pdfBadge.className = "badge badge--dark";
+        pdfBadge.textContent = `📎 ${video.attachments.length}`;
+        badgeTop.appendChild(pdfBadge);
+      }
+      thumb.appendChild(badgeTop);
+
+      if (watched) {
+        const wBadge = document.createElement("span");
+        wBadge.className = "video-card__watched";
+        wBadge.textContent = "✓ تمت المشاهدة";
+        thumb.appendChild(wBadge);
+      }
+
+      const play = document.createElement("span");
+      play.className = "video-card__play";
+      play.textContent = "▶";
+      thumb.appendChild(play);
+
+      if (resolved.ok) {
+        const pBadge = document.createElement("span");
+        pBadge.className = "video-card__provider";
+        pBadge.textContent = resolved.providerLabel;
+        thumb.appendChild(pBadge);
+      }
+
+      const body = document.createElement("div");
+      body.className = "video-card__body";
+
+      const titleEl = document.createElement("a");
+      titleEl.href = watchHref;
+      titleEl.className = "video-card__title";
+      titleEl.textContent = video.title;
+
+      const meta = document.createElement("div");
+      meta.className = "video-card__meta";
+      [yInfo.name, trk, getTermLabel(video.term), subj].filter(Boolean).forEach((txt) => {
+        const b = document.createElement("span");
+        b.className = "badge";
+        b.textContent = txt;
+        meta.appendChild(b);
+      });
+
+      const footer = document.createElement("div");
+      footer.className = "video-card__footer";
+
+      const watchBtn = document.createElement("a");
+      watchBtn.href = watchHref;
+      watchBtn.className = "btn btn--primary btn--sm";
+      watchBtn.textContent = "▶ مشاهدة";
+
+      const shareGroup = document.createElement("div");
+      shareGroup.style.display = "flex";
+      shareGroup.style.gap = "6px";
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "btn btn--sm";
+      copyBtn.title = "نسخ رابط المشاهدة";
+      copyBtn.textContent = "🔗";
+      copyBtn.addEventListener("click", async () => {
+        const ok = await copyText(fullWatchUrl);
+        showToast(ok ? "تم نسخ رابط المشاهدة" : "تعذر النسخ", ok ? "success" : "error");
+      });
+
+      const waBtn = document.createElement("button");
+      waBtn.type = "button";
+      waBtn.className = "btn btn--wa btn--sm";
+      waBtn.title = "مشاركة على واتساب";
+      waBtn.textContent = "مشاركة";
+      waBtn.addEventListener("click", () => {
+        const msg = buildShareMessage({
+          collegeTitle: state.settings.siteTitle || SITE_CONFIG.SITE_TITLE,
+          title: video.title,
+          subjectName: subj,
+          yearName: yInfo.name,
+          termLabel: getTermLabel(video.term),
+          typeLabel: tInfo.label,
+          url: fullWatchUrl
+        });
+        openWhatsAppShare(msg);
+      });
+
+      shareGroup.appendChild(copyBtn);
+      shareGroup.appendChild(waBtn);
+      footer.appendChild(watchBtn);
+      footer.appendChild(shareGroup);
+
+      body.appendChild(titleEl);
+      body.appendChild(meta);
+      body.appendChild(footer);
+
+      card.appendChild(thumb);
+      card.appendChild(body);
+      return card;
+    }
+
+    function renderGrid(container, list, emptyMsg) {
+      container.textContent = "";
+      if (!list.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.style.gridColumn = "1 / -1";
+        empty.innerHTML = `<div style="font-size:2rem">📭</div><p></p>`;
+        empty.querySelector("p").textContent = emptyMsg;
+        container.appendChild(empty);
+        return;
+      }
+      list.forEach((v) => container.appendChild(createVideoCard(v)));
+    }
+
+    function renderHome() {
+      $("homeView").classList.remove("hidden");
+      $("yearView").classList.add("hidden");
+
+      // كروت السنوات
+      const yearsGrid = $("yearsGrid");
+      yearsGrid.textContent = "";
+      SITE_CONFIG.YEARS.forEach((yr) => {
+        const count = state.videos.filter((v) => Number(v.year) === Number(yr.id)).length;
+        const card = document.createElement("div");
+        card.className = "year-card";
+
+        const top = document.createElement("div");
+        top.className = "year-card__top";
+        const num = document.createElement("span");
+        num.className = "year-card__num";
+        num.textContent = yr.id;
+        const cnt = document.createElement("span");
+        cnt.className = "year-card__count";
+        cnt.textContent = `${count} فيديو`;
+        top.appendChild(num);
+        top.appendChild(cnt);
+
+        const title = document.createElement("div");
+        title.className = "year-card__title";
+        title.textContent = yr.name;
+
+        const desc = document.createElement("div");
+        desc.className = "year-card__desc";
+        desc.textContent = yr.desc || "";
+
+        const actions = document.createElement("div");
+        actions.className = "year-card__actions";
+
+        const openBtn = document.createElement("a");
+        openBtn.href = `./index.html?year=${yr.id}`;
+        openBtn.className = "btn btn--primary btn--sm";
+        openBtn.style.flex = "1";
+        openBtn.textContent = "تصفح الفرقة ←";
+
+        const linkBtn = document.createElement("button");
+        linkBtn.type = "button";
+        linkBtn.className = "btn btn--sm";
+        linkBtn.title = `نسخ رابط ${yr.name}`;
+        linkBtn.textContent = "🔗";
+        linkBtn.addEventListener("click", async () => {
+          const ok = await copyText(buildYearUrl(yr.id));
+          showToast(ok ? `تم نسخ رابط ${yr.name}` : "تعذر النسخ", ok ? "success" : "error");
+        });
+
+        actions.appendChild(openBtn);
+        actions.appendChild(linkBtn);
+
+        card.appendChild(top);
+        card.appendChild(title);
+        card.appendChild(desc);
+        card.appendChild(actions);
+        yearsGrid.appendChild(card);
+      });
+
+      // آخر ما شاهدت
+      const recent = getRecentVideos().filter((r) => state.videos.some((v) => v.id === r.id));
+      if (recent.length) {
+        $("recentSection").classList.remove("hidden");
+        const strip = $("recentStrip");
+        strip.textContent = "";
+        recent.forEach((r) => {
+          const a = document.createElement("a");
+          a.href = `./watch.html?id=${encodeURIComponent(r.id)}`;
+          a.className = "recent-card";
+          const t = document.createElement("div");
+          t.className = "recent-card__title";
+          t.textContent = r.title;
+          const m = document.createElement("div");
+          m.className = "recent-card__meta";
+          m.textContent = [
+            getYearInfo(SITE_CONFIG.YEARS, r.year).name,
+            r.subjectName,
+            getTypeInfo(r.type).label
+          ].filter(Boolean).join(" • ");
+          a.appendChild(t);
+          a.appendChild(m);
+          strip.appendChild(a);
+        });
+      }
+
+      // أحدث الفيديوهات
+      renderGrid(
+        $("latestVideosGrid"),
+        state.videos.slice(0, 12),
+        "لا توجد فيديوهات منشورة حالياً. أضف أول فيديو من لوحة الإدارة."
+      );
+
+      // بحث الصفحة الرئيسية
+      const searchInput = $("homeSearchInput");
+      const runHomeSearch = () => {
+        const q = searchInput.value.trim().toLowerCase();
+        if (!q) {
+          $("homeSearchResultsWrap").classList.add("hidden");
+          return;
+        }
+        const matched = state.videos.filter((v) =>
+          (v.title || "").toLowerCase().includes(q) ||
+          (v.description || "").toLowerCase().includes(q) ||
+          subjectName(v.subjectId).toLowerCase().includes(q) ||
+          trackName(v.trackId).toLowerCase().includes(q)
+        );
+        $("homeSearchResultsWrap").classList.remove("hidden");
+        renderGrid($("homeSearchResults"), matched, `لا توجد نتائج مطابقة لـ "${searchInput.value}"`);
+      };
+      searchInput.addEventListener("input", runHomeSearch);
+      $("clearHomeSearch").addEventListener("click", () => {
+        searchInput.value = "";
+        $("homeSearchResultsWrap").classList.add("hidden");
+      });
+    }
+
+    function renderChips(container, items, activeValue, onSelect) {
+      container.textContent = "";
+      items.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `chip ${String(activeValue) === String(item.value) ? "is-active" : ""}`;
+        btn.textContent = item.label;
+        btn.addEventListener("click", () => onSelect(item.value));
+        container.appendChild(btn);
+      });
+    }
+
+    function populateSubjectDropdown() {
+      const sel = $("subjectFilter");
+      const currentVal = state.subjectId;
+      sel.textContent = "";
+      const allOpt = document.createElement("option");
+      allOpt.value = "";
+      allOpt.textContent = "كل المواد";
+      sel.appendChild(allOpt);
+
+      const subjects = state.subjects.filter((s) =>
+        Number(s.year) === state.year &&
+        (!state.trackId || s.trackId === state.trackId || s.trackId === "general") &&
+        (!state.term || Number(s.term) === Number(state.term))
+      );
+
+      subjects.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = s.name;
+        sel.appendChild(opt);
+      });
+
+      if (subjects.some((s) => s.id === currentVal)) sel.value = currentVal;
+      else {
+        sel.value = "";
+        state.subjectId = "";
+      }
+    }
+
+    function renderYearFilteredVideos() {
+      const watchedSet = getWatchedSet();
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.videos.filter((v) => {
+        if (Number(v.year) !== state.year) return false;
+        if (state.trackId && v.trackId !== state.trackId && v.trackId !== "general") return false;
+        if (state.term && Number(v.term) !== Number(state.term)) return false;
+        if (state.subjectId && v.subjectId !== state.subjectId) return false;
+        if (state.type && v.type !== state.type) return false;
+        if (state.status === "watched" && !watchedSet.has(v.id)) return false;
+        if (state.status === "unwatched" && watchedSet.has(v.id)) return false;
+        if (q) {
+          const hay = `${v.title} ${v.description || ""} ${subjectName(v.subjectId)} ${trackName(v.trackId)}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      $("yearResultsCount").textContent = `الفيديوهات (${filtered.length})`;
+      renderGrid(
+        $("yearVideosGrid"),
+        filtered,
+        "لا توجد فيديوهات مطابقة لهذه الفلاتر حالياً."
+      );
+    }
+
+    function renderYearView() {
+      $("homeView").classList.add("hidden");
+      $("yearView").classList.remove("hidden");
+
+      const yInfo = getYearInfo(SITE_CONFIG.YEARS, state.year);
+      $("yearBreadcrumbName").textContent = yInfo.name;
+      $("yearPageTitle").textContent = yInfo.name;
+      $("yearPageDesc").textContent = yInfo.desc || "";
+
+      $("copyYearLinkBtn").addEventListener("click", async () => {
+        const ok = await copyText(buildYearUrl(state.year));
+        showToast(ok ? `تم نسخ رابط ${yInfo.name}` : "تعذر النسخ", ok ? "success" : "error");
+      });
+
+      const refreshTrackChips = () => {
+        const items = [{ value: "", label: "كل الشُعَب" }, ...state.tracks.map((t) => ({ value: t.id, label: t.name }))];
+        renderChips($("trackChips"), items, state.trackId, (val) => {
+          state.trackId = val;
+          refreshTrackChips();
+          populateSubjectDropdown();
+          renderYearFilteredVideos();
+        });
+      };
+
+      const refreshTermChips = () => {
+        const items = [{ value: "", label: "الترمين" }, ...TERMS.map((t) => ({ value: String(t.id), label: t.label }))];
+        renderChips($("termChips"), items, state.term, (val) => {
+          state.term = val;
+          refreshTermChips();
+          populateSubjectDropdown();
+          renderYearFilteredVideos();
+        });
+      };
+
+      const typeSel = $("typeFilter");
+      VIDEO_TYPES.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t.id;
+        opt.textContent = `${t.icon} ${t.label}`;
+        typeSel.appendChild(opt);
+      });
+
+      refreshTrackChips();
+      refreshTermChips();
+      populateSubjectDropdown();
+      renderYearFilteredVideos();
+
+      $("subjectFilter").addEventListener("change", (e) => {
+        state.subjectId = e.target.value;
+        renderYearFilteredVideos();
+      });
+      typeSel.addEventListener("change", (e) => {
+        state.type = e.target.value;
+        renderYearFilteredVideos();
+      });
+      $("statusFilter").addEventListener("change", (e) => {
+        state.status = e.target.value;
+        renderYearFilteredVideos();
+      });
+      $("yearSearchInput").addEventListener("input", (e) => {
+        state.search = e.target.value;
+        renderYearFilteredVideos();
+      });
+    }
+
+    async function init() {
+      try {
+        if (isDemoMode()) {
+          $("demoBanner").classList.remove("hidden");
+        }
+        const [settings, tracks, subjects, videos] = await Promise.all([
+          getSettings(),
+          getTracks(),
+          getSubjects(),
+          getVideos({ includeUnpublished: false })
+        ]);
+        state.settings = settings;
+        state.tracks = tracks;
+        state.subjects = subjects;
+        state.videos = videos;
+
+        applyBranding();
+        renderAnnouncement();
+        $("loadingState").classList.add("hidden");
+
+        if (state.year) renderYearView();
+        else renderHome();
+      } catch (err) {
+        console.error(err);
+        $("loadingState").innerHTML = `
+          <div style="font-size:2rem">⚠️</div>
+          <p>تعذر تحميل البيانات من السيرفر. تأكد من إعدادات <code>config.js</code> وقواعد <code>Realtime Database Rules</code>.</p>
+          <a href="./index.html" class="btn btn--sm btn--primary" style="margin-top:8px">إعادة المحاولة</a>
+        `;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
